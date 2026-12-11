@@ -181,13 +181,23 @@ def inject(source, core, soc="rk3588"):
     mach = source / "arch/arm/mach-rockchip"
     kconfig = mach / f"{soc}/Kconfig"
     text = kconfig.read_text()
-    marker = f'\nconfig SYS_CONFIG_NAME\n\tdefault "{soc}_common"'
-    require(text.count(marker) == 1, "U-Boot source no longer matches RKdev Kconfig integration")
-    kconfig.write_text(text.replace(marker, f"""
+    # Register the external board inside the SoC board "choice" so the
+    # defconfig-selected TARGET actually wins. Outside the choice Kconfig
+    # silently auto-selects the first board (e.g. TARGET_EVB_RK3568), whose
+    # own SYS_BOARD default then shadows ours and board/rockchip/rkdev never
+    # gets built (undefined reference to rkdev_prepare_boot).
+    cmarker = "\nendchoice\n"
+    require(text.count(cmarker) >= 1, "U-Boot source no longer matches RKdev Kconfig integration")
+    text = text.replace(cmarker, f"""
 config {target}
 \tbool "RKdev {soc.upper()} external board package"
 \tselect BOARD_LATE_INIT
 
+endchoice
+""", 1)
+    marker = f'\nconfig SYS_CONFIG_NAME\n\tdefault "{soc}_common"'
+    require(text.count(marker) == 1, "U-Boot source no longer matches RKdev Kconfig integration")
+    kconfig.write_text(text.replace(marker, f"""
 config SYS_BOARD
 \tdefault "rkdev" if {target}
 
