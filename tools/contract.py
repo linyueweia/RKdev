@@ -85,7 +85,7 @@ def source(root, value, name):
                 and all(ord(c) > 32 for c in value["url"]), f"{name}.url must use HTTPS")
 
 
-def validate_profile(root, name, cfg):
+def validate_profile(root, name, cfg, soc="rk3588"):
     fields(cfg, ("device", "capacity", "loader", "environment", "recovery", "boot_order",
                  "uboot", "linux"), ("system", "key", "boot_fallback", "erase_size", "mtd_name",
                  "recovery_args", "firmware", "release_url", "system_targets", "mmc_device",
@@ -118,7 +118,9 @@ def validate_profile(root, name, cfg):
     fields(loader, ("offset", "length", "format"), (), "loader")
     require(loader["format"] == ("rockchip-spi" if name == "spi" else "rockchip-sd"),
             "loader format is incompatible with this profile")
-    require(loader["offset"] == 0x8000, "RK3588 loader must start at 0x8000")
+    expected = 0x10000 if soc == "rk3568" else 0x8000
+    require(loader["offset"] == expected,
+            f"{soc.upper()} BootROM reads the idblock at {hex(expected)}")
     add_range(loader["offset"], loader["length"], "loader")
     env = cfg["environment"]
     fields(env, ("offsets", "size"), (), "environment")
@@ -244,7 +246,7 @@ def load_board(path, profile):
                 f"invalid rootfs program destination: {dest}")
         require(path_in(root, source_path).suffix == ".c", f"rootfs program must be C source: {source_path}")
     for name, cfg in board["profiles"].items():
-        validate_profile(root, name, cfg)
+        validate_profile(root, name, cfg, board["soc"])
     name = profile or board["default_profile"]
     require(name in board["profiles"], f"board does not support profile {name}")
     return root, board, name, board["profiles"][name]
