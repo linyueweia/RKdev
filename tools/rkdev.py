@@ -150,7 +150,7 @@ def stage_source(args, board_root, cfg, data, component, lock):
             require(dts.suffix == ".dts", "board device tree must end with .dts")
             config = path_in(board_root, entry["config"]).read_text()
             if component == "uboot":
-                inject(stage, CORE)
+                inject(stage, CORE, data["soc"])
                 dts_target = stage / "dts/upstream/src/arm64/rockchip" / dts.name
                 (stage / "board/rockchip/rkdev/rkdev_profile.h").write_text(profile_header(cfg, data))
                 options = settings(cfg, data)
@@ -189,10 +189,11 @@ def build_uboot(args, root, board, cfg, data, lock):
     make = ["make", "-C", source, f"O={out}"]
     run([*make, "rkdev_defconfig"], env=environment)
     selected = set((out / ".config").read_text().splitlines())
-    mandatory = {"CONFIG_TARGET_RKDEV_RK3588": "y", "CONFIG_BOARD_LATE_INIT": "y",
+    mandatory = {f"CONFIG_TARGET_RKDEV_{data["soc"].upper()}": "y", "CONFIG_BOARD_LATE_INIT": "y",
                  "CONFIG_CMD_SYSBOOT": "y", "CONFIG_HUSH_PARSER": "y",
                  ("CONFIG_ENV_IS_IN_MMC" if data["profile"] == "emmc" else "CONFIG_ENV_IS_IN_SPI_FLASH"): "y"}
-    mandatory.update({key: value for key, value in BOOT_UI_DISPLAY.items() if value == "y"})
+    mandatory.update({key: value for key, value in BOOT_UI_DISPLAY.items()
+                     if value == "y" and (data["soc"] == "rk3588" or "RK3588" not in key)})
     if {"CONFIG_DM_USB=y", "CONFIG_USB_HOST=y"} <= selected:
         mandatory.update(BOOT_UI_USB)
     for target, cmd in (("sata", "SCSI"), ("nvme", "NVME"), ("usb", "USB"), ("sd", "MMC"), ("emmc", "MMC")):

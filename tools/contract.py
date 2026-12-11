@@ -221,7 +221,7 @@ def load_board(path, profile):
     require(type(board["schema"]) is int and board["schema"] == SCHEMA, "unsupported board schema")
     for key in ("board_id", "revision"):
         require(matches(IDENT, board[key]), f"invalid {key}")
-    require(board["soc"] == "rk3588", "unsupported SoC")
+    require(board["soc"] in ("rk3588", "rk3568"), "unsupported SoC")
     require(isinstance(board["name"], str) and 1 <= len(board["name"]) <= 96
             and all(ord(c) >= 32 for c in board["name"]), "invalid board name")
     require(matches(re.compile(r"[a-zA-Z0-9_.-]+,[a-zA-Z0-9_.-]+\Z"), board["compatible"]), "invalid DT compatible")

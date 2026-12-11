@@ -220,8 +220,10 @@ unbind:
 static int request_maskrom(void)
 {
 	puts("RKdev: returning to BootROM Maskrom\n");
+#if IS_ENABLED(CONFIG_ROCKCHIP_RK3588)
 	/* Preserve the boot-mode flag across an RK3588 PSCI reset with rkbin BL31. */
 	writel(0xffff0000, 0xfd58a004);
+#endif
 	writel(BOOT_BROM_DOWNLOAD, CONFIG_ROCKCHIP_BOOT_MODE_REG);
 	do_reset(NULL, 0, 0, NULL);
 	return CMD_RET_FAILURE;
